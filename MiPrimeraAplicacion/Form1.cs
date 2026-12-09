@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -13,13 +14,32 @@ namespace MiPrimeraAplicacion
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            radioButton1.Checked = true;
+            CargarOperaciones();
             textBox1.Focus();
+        }
+
+        private void textBox1_TextChanged(object sender, EventArgs e)
+        {
+            // Mantiene compatibilidad si sigue suscrito en Form1.Designer.cs
+        }
+
+        private void CargarOperaciones()
+        {
+            comboBox1.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboBox1.Items.Clear();
+            comboBox1.Items.AddRange(new object[]
+            {
+                "Suma",
+                "Resta",
+                "Multiplicacion",
+                "Division"
+            });
+            comboBox1.SelectedIndex = 0;
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
-            if (!double.TryParse(textBox1.Text.Trim(), out double primerValor))
+            if (!double.TryParse(textBox1.Text.Trim(), NumberStyles.Any, CultureInfo.CurrentCulture, out double valor1))
             {
                 MessageBox.Show(
                     "Ingresa un número válido en el primer valor.",
@@ -31,7 +51,7 @@ namespace MiPrimeraAplicacion
                 return;
             }
 
-            if (!double.TryParse(textBox2.Text.Trim(), out double segundoValor))
+            if (!double.TryParse(textBox2.Text.Trim(), NumberStyles.Any, CultureInfo.CurrentCulture, out double segundoValor))
             {
                 MessageBox.Show(
                     "Ingresa un número válido en el segundo valor.",
@@ -43,10 +63,24 @@ namespace MiPrimeraAplicacion
                 return;
             }
 
-            if (radioButton4.Checked && segundoValor == 0)
+            if (comboBox1.SelectedItem == null)
             {
                 MessageBox.Show(
-                    "No se puede dividir entre cero.",
+                    "Selecciona una operación.",
+                    "Operación requerida",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                comboBox1.Focus();
+                return;
+            }
+
+            string operacion = comboBox1.SelectedItem.ToString();
+
+            if (operacion == "Division" && segundoValor == 0)
+            {
+                MessageBox.Show(
+                    "No es posible dividir entre cero.",
                     "Error matemático",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -55,56 +89,61 @@ namespace MiPrimeraAplicacion
                 return;
             }
 
-            double resultado = ResolverOperacion(primerValor, segundoValor);
-            ActualizarEtiquetaResultado($"El resultado es: {resultado:N2}");
+            double resultado = EjecutarCalculo(operacion, valor1, segundoValor);
+            string textoNumero = FormatearSinCerosExtra(resultado);
+            MostrarSalida($"El resultado es: {textoNumero}");
         }
 
         private void button2_Click(object sender, EventArgs e)
         {
             textBox1.Clear();
             textBox2.Clear();
-            radioButton1.Checked = true;
-            ActualizarEtiquetaResultado("El resultado es:");
+
+            if (comboBox1.Items.Count > 0)
+            {
+                comboBox1.SelectedIndex = 0;
+            }
+
+            MostrarSalida("El resultado es:");
             textBox1.Focus();
         }
 
-        private void ActualizarEtiquetaResultado(string texto)
+        private string FormatearSinCerosExtra(double numero)
         {
-            // Busca el Label inferior que contiene "El resultado es:" (evitando el de junto a los RadioButton)
-            Label etiquetaResultado = this.Controls
+            // Evita notación científica inesperada y quita ceros decimales innecesarios
+            return numero.ToString("0.######", CultureInfo.CurrentCulture);
+        }
+
+        private double EjecutarCalculo(string operacion, double a, double b)
+        {
+            switch (operacion)
+            {
+                case "Resta":
+                    return a - b;
+                case "Multiplicacion":
+                    return a * b;
+                case "Division":
+                    return a / b;
+                default:
+                    return a + b;
+            }
+        }
+
+        private void MostrarSalida(string texto)
+        {
+            Label lblSalida = this.Controls
                 .OfType<Label>()
-                .Where(lbl => lbl.Text.StartsWith("El resultado es:"))
-                .OrderByDescending(lbl => lbl.Top)
-                .FirstOrDefault();
+                .FirstOrDefault(lbl => lbl.Text.StartsWith("El resultado es:") || lbl.Name == "lblResultado");
 
-            if (etiquetaResultado != null)
+            if (lblSalida != null)
             {
-                etiquetaResultado.AutoSize = true;
-                etiquetaResultado.Text = texto;
+                lblSalida.AutoSize = true;
+                lblSalida.Text = texto;
             }
-            else
+            else if (texto != "El resultado es:")
             {
-                MessageBox.Show(texto, "Resultado");
+                MessageBox.Show(texto, "Resultado", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
-        }
-
-        private double ResolverOperacion(double a, double b)
-        {
-            if (radioButton2.Checked)
-                return a - b;
-
-            if (radioButton3.Checked)
-                return a * b;
-
-            if (radioButton4.Checked)
-                return a / b;
-
-            return a + b;
-        }
-
-        private void label3_Click(object sender, EventArgs e)
-        {
-
         }
     }
 }
