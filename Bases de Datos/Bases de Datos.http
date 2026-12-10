@@ -1,0 +1,6 @@
+@Bases_de_Datos_HostAddress = http://localhost:5073
+
+GET {{Bases_de_Datos_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
